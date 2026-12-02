@@ -6,10 +6,10 @@
 <title>Tu calendario de adviento</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🎄%3C/text%3E%3C/svg%3E">
 <style>
-:root{--bg:#fdf3ee;--card:#fff;--ink:#3a1f1f;--muted:#8a6a6a;--accent:#c8312f;--green:#2f6b4f;--locked:#ecdcd4;
+:root{--bg:#fdf3ee;--card:#fff;--ink:#3a1f1f;--muted:#8a6a6a;--accent:#c8312f;--green:#2f6b4f;--locked:#ecdcd4;--vale:#fff7e6;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1b1214;--card:#2a1c1f;--ink:#f6e8e4;--muted:#c0a3a0;--accent:#ff6b5e;--green:#6fcf9c;--locked:#33232a}}
-:root[data-theme="dark"]{--bg:#1b1214;--card:#2a1c1f;--ink:#f6e8e4;--muted:#c0a3a0;--accent:#ff6b5e;--green:#6fcf9c;--locked:#33232a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1b1214;--card:#2a1c1f;--ink:#f6e8e4;--muted:#c0a3a0;--accent:#ff6b5e;--green:#6fcf9c;--locked:#33232a;--vale:#3a2a26}}
+:root[data-theme="dark"]{--bg:#1b1214;--card:#2a1c1f;--ink:#f6e8e4;--muted:#c0a3a0;--accent:#ff6b5e;--green:#6fcf9c;--locked:#33232a;--vale:#3a2a26}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;min-height:100vh}
 main{max-width:640px;margin:0 auto;padding:24px 16px 40px}
@@ -23,13 +23,18 @@ h1{text-align:center;margin:8px 0 4px;font-size:1.9rem;color:var(--accent)}
 .door:active:not(.locked){transform:scale(.96)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
 .modal.show{display:flex}
-.box{background:var(--card);border-radius:18px;padding:26px 22px;max-width:420px;width:100%;text-align:center}
+.box{background:var(--card);border-radius:18px;padding:26px 22px;max-width:420px;width:100%;text-align:center;position:relative}
 .box .n{color:var(--accent);font-size:.95rem;letter-spacing:.08em}
 .box .e{font-size:2.6rem;margin:6px 0}
 .box h2{margin:4px 0 10px;font-size:1.3rem}
 .box p{margin:0 0 18px;line-height:1.5;white-space:pre-wrap}
 .box a{display:inline-block;background:var(--green);color:#fff;text-decoration:none;padding:10px 24px;border-radius:999px;margin-bottom:12px}
-.box button{border:0;background:var(--accent);color:#fff;font:inherit;padding:10px 24px;border-radius:999px;cursor:pointer}
+.box button{border:0;background:var(--accent);color:#fff;font:inherit;padding:10px 24px;border-radius:999px;cursor:pointer;margin:0 4px}
+.box.vale{background:var(--vale);border:3px dashed var(--accent);outline:6px solid var(--vale);outline-offset:0}
+.box.vale .n{font-weight:bold;font-size:1.05rem;letter-spacing:.2em}
+.lbl{display:none;font-weight:bold;font-size:1.1rem;letter-spacing:.25em;color:var(--accent);margin:2px 0 4px}
+.box.vale .lbl{display:block}
+.door.today{box-shadow:0 0 0 3px var(--accent),0 0 16px var(--accent)}
 </style>
 </head>
 <body>
@@ -38,33 +43,35 @@ h1{text-align:center;margin:8px 0 4px;font-size:1.9rem;color:var(--accent)}
 <p class="sub">Una sorpresa cada día hasta Navidad. Solo puedes abrir la de hoy ❤️</p>
 <div class="grid" id="grid"></div>
 </main>
-<div class="modal" id="modal"><div class="box">
-<div class="n" id="mn"></div><div class="e" id="me"></div><h2 id="mt"></h2><p id="mp"></p><p><a id="ml" href="#" target="_blank" rel="noopener" style="display:none"></a></p>
+<div class="modal" id="modal"><div class="box" id="box">
+<div class="n" id="mn"></div><div class="lbl">🎟️ VALE POR</div><div class="e" id="me"></div><h2 id="mt"></h2><p id="mp"></p><p><a id="ml" href="#" target="_blank" rel="noopener" style="display:none"></a></p>
 <button id="mc">Cerrar</button></div></div>
 <script>
 // EDITA AQUÍ: un regalo por día (emoji, título, texto)
 var YEAR = 2026;
+// Días que se muestran como VALE (mismo formato "VALE POR")
+var VALES = [5,8,9,11,15,16,18,20];
 var GIFTS = [
 ["🚀","Misión Navidad: ACTIVADA","Pau, empieza la cuenta atrás más épica del año. 24 días, 24 sorpresas, y todas tienen tu nombre. Prepárate."],
 ["🥐","Misión pistacho","Hay una cookie o un croissant de pistacho con tu nombre. Esa maravilla que quizá nunca has probado, la descubrimos juntos. Invita el caballero (o sea, yo)."],
 ["📺","Maratón en casa","Hoy toca peli o serie, lo que tú elijas, con mantita y snacks. Sin quejas, sin veto, solo tú mandando."],
 ["🍪","Operación galletas","Hoy toca montar una casa de jengibre o hacer galletas de Navidad. Si quieres la casa pídemela."],
-["💆","Cupón: masaje de campeona","Vale por un masaje de 15 minutos cuando lo canjees. Hay que cuidar a la jefa."],
+["💆","Masaje de campeona","Un masaje de 15 minutos cuando tú quieras. Hay que cuidar a la jefa."],
 ["🎶","Tú eres la DJ","Hoy elige tú las canciones que quieras escuchar, las que más te gusten, y las escuchamos juntos. Tú mandas, yo me dejo llevar."],
 ["🌟","Dato oficial","Me encanta cómo eres cuando nadie te mira y te ríes sin pensar. Eso no lo cambio por nada."],
-["🍕","Banquete a tu elección","Hoy cenamos lo que tú digas, donde tú digas. Cocino o pedimos, pero el menú lo decide la reina."],
-["🌊","Paseo por Getares","Vale por un paseo por la playa de Getares, tú y yo, con algo calentito en la mano y sin mirar el reloj."],
+["🍕","Cena a tu elección","Una cena de lo que tú digas, donde tú digas. Cocino o pedimos, pero el menú lo decide la reina."],
+["🌊","Paseo por Getares","Un paseo por la playa de Getares, tú y yo, con algo calentito en la mano y sin mirar el reloj."],
 ["💬","Mensaje secreto","Gracias por aguantarme y por hacerlo todo más fácil. Contigo hasta los lunes tienen su gracia."],
-["🗑️","Cupón: yo saco la basura","Hoy y cuando lo canjees, la basura la saco yo. Sí, soy así de romántico."],
+["🗑️","Yo saco la basura","La basura la saco yo cuando tú me lo pidas. Sí, soy así de romántico."],
 ["😂","Tu momento de gloria","Hoy tienes derecho a contarme tu mejor anécdota y yo te escucho con atención total, sin móvil."],
 ["🎁","Regalo hecho a mano","Hay algo que he hecho con mis propias manos. No es perfecto, pero tiene tanto cariño como el que te tengo. Pídemelo."],
 ["📸","Foto para la historia","Hoy nos hacemos una foto bonita los dos para guardarla siempre. Tú decides la pose."],
-["🍿","Cita de cine","Vale por una cita en el cine: tú eliges la peli y yo pongo las palomitas. Tú solo ponte guapa y déjate llevar."],
-["🎂","¡Hoy es mi cumple!","Hoy cumplo años y este cupón va para mí: vale por que me felicites a lo grande. Mi mejor regalo eres tú."],
+["🍿","Cita de cine","Una cita en el cine: tú eliges la peli y yo pongo las palomitas. Tú solo ponte guapa y déjate llevar."],
+["🎂","¡Hoy es mi cumple!","Hoy cumplo años y este vale es para mí: que me felicites a lo grande. Mi mejor regalo eres tú."],
 ["🎨","Plan creativo","Hoy hacemos algo manual juntos: decorar, dibujar, lo que se nos ocurra. Que salga bien o mal da igual."],
-["🛁","Tarde de reina","Vale por una tarde para ti: relax total, sin planes ni obligaciones. Yo me encargo de lo que haga falta."],
+["🛁","Tarde de reina","Una tarde para ti: relax total, sin planes ni obligaciones. Yo me encargo de lo que haga falta."],
 ["🍫","Alerta de chocolate","Hoy el mundo se detiene para que tomes lo más dulce que quieras. Dime qué te apetece y lo consigo."],
-["🧣","Abrazo largo","Vale por un abrazo de los de verdad, de los que duran, cada vez que tengas frío."],
+["🧣","Abrazo largo","Un abrazo de los de verdad, de los que duran, cada vez que tengas frío."],
 ["📝","Ganas","Tengo muchísimas ganas de todo lo que nos queda por vivir. Y esto es solo el principio."],
 ["✨","Mi deseo","Mi deseo para el año que viene: más momentos contigo. Todos los que se pueda."],
 ["🎄","La víspera","Mañana es Nochebuena y me hace muy feliz tener una Navidad contigo. Esto ya es oficial."],
@@ -87,7 +94,8 @@ function render(){
   GIFTS.forEach(function(g,i){
     var d=i+1,b=document.createElement("button");
     var ok=unlocked(d);
-    b.className="door"+(ok?"":" locked")+(opened[d]?" opened":"");
+    var now=new Date(),isToday=(now.getFullYear()===YEAR&&now.getMonth()===11&&now.getDate()===d);
+    b.className="door"+(ok?"":" locked")+(opened[d]?" opened":"")+(isToday&&!opened[d]?" today":"");
     b.innerHTML=(opened[d]?g[0]:d)+(ok?"":"<small>🔒</small>");
     b.onclick=function(){
       if(!unlocked(d)){alert("¡Aún no! Esta casilla se abre el "+d+" de diciembre 😉");return}
@@ -97,7 +105,9 @@ function render(){
   });
 }
 function show(d){
-  var g=GIFTS[d-1];
+  var g=GIFTS[d-1], isVale=VALES.indexOf(d)>=0;
+  var box=document.getElementById("box");
+  box.className="box"+(isVale?" vale":"");
   document.getElementById("mn").textContent="DÍA "+d;
   document.getElementById("me").textContent=g[0];
   document.getElementById("mt").textContent=g[1];
